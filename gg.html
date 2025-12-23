@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Globe Animation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.8.0/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.8.0/ScrollTrigger.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0a2c, #2c0a3b);
+            color: #f0e6ff;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .globe-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .content {
+            position: relative;
+            z-index: 2;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 120px 20px 80px;
+        }
+
+        h1 {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #d4b2ff, #a966ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(169, 102, 255, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            max-width: 700px;
+            margin: 0 auto 40px;
+            color: #d4b2ff;
+        }
+
+        .section {
+            background: rgba(25, 10, 40, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            margin: 60px 0;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(169, 102, 255, 0.2);
+        }
+
+        h2 {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            color: #c59bff;
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            color: #e0d0ff;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .feature-card {
+            background: rgba(40, 15, 65, 0.5);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid rgba(169, 102, 255, 0.2);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #a966ff;
+        }
+
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #d4b2ff;
+        }
+
+        .cta {
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #8a2be2, #6a0dad);
+            color: white;
+            text-decoration: none;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(106, 13, 173, 0.4);
+            border: none;
+            cursor: pointer;
+            margin-top: 30px;
+        }
+
+        .btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(106, 13, 173, 0.6);
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            font-size: 1rem;
+            color: #a18bb9;
+            border-top: 1px solid rgba(169, 102, 255, 0.1);
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            h2 {
+                font-size: 2rem;
+            }
+            
+            .subtitle {
+                font-size: 1.2rem;
+            }
+            
+            .section {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="bg-canvas"></div> <!-- Particle background -->
+    <div class="globe-container" id="globe"></div>
+    
+    <div class="content">
+        <header>
+            <h1>Interactive 3D World</h1>
+            <p class="subtitle">Experience the future of web design with this responsive, scroll-controlled 3D globe animation</p>
+            <a href="#features" class="btn">Explore Features</a>
+        </header>
+        
+        <div class="section">
+            <h2>About This Experience</h2>
+            <p>This interactive 3D globe animation transforms as you scroll, creating a dynamic and engaging background that responds to user interaction. Built with Three.js for smooth 3D rendering and GSAP for seamless animations.</p>
+            <p>The purple color scheme creates a sophisticated, futuristic feel while maintaining excellent performance across all devices. The globe rotates and transforms as you navigate the page, creating a unique user experience.</p>
+        </div>
+        
+        <div class="section" id="features">
+            <h2>Key Features</h2>
+            <div class="features">
+                <div class="feature-card">
+                    <div class="feature-icon">🌎</div>
+                    <h3>Real-time Interaction</h3>
+                    <p>The 3D globe responds to your scroll position with smooth animations and transformations.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">🎨</div>
+                    <h3>Purple Theme</h3>
+                    <p>Elegant purple color scheme with gradient effects for a premium, modern look.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3>Optimized Performance</h3>
+                    <p>Efficient rendering ensures smooth animations even on mobile devices.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Seamless Integration</h2>
+            <p>This 3D globe component is designed to integrate seamlessly into any website. With clean, well-organized code and responsive design, it works beautifully on all screen sizes.</p>
+            <p>The globe serves as an engaging background element that doesn't interfere with your content, creating depth and visual interest while maintaining readability and usability.</p>
+        </div>
+        
+        <div class="cta">
+            <h2>Ready to Transform Your Website?</h2>
+            <p>Bring this sophisticated 3D experience to your own projects</p>
+            <a href="#" class="btn">Get Started Now</a>
+        </div>
+    </div>
+    
+    <footer>
+        <p>Interactive 3D Globe Animation | Created with Three.js & GSAP</p>
+    </footer>
+
+    <script>
+        // Particle Background (separate scene, fully responsive)
+        function initBackground() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('bg-canvas').appendChild(renderer.domElement);
+
+            // Particles
+            const particlesCount = window.innerWidth < 600 ? 2000 : 5000;
+            const particlesGeometry = new THREE.BufferGeometry();
+            const posArray = new Float32Array(particlesCount * 3);
+            const colorArray = new Float32Array(particlesCount * 3);
+
+            for(let i = 0; i < particlesCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 80;
+                colorArray[i] = 0.5 + Math.random() * 0.5;
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: window.innerWidth < 600 ? 0.08 : 0.13,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.7
+            });
+
+            const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particlesMesh);
+
+            // Stars
+            const starsGeometry = new THREE.BufferGeometry();
+            const starsCount = window.innerWidth < 600 ? 2000 : 6000;
+            const starsVertices = [];
+            for (let i = 0; i < starsCount; i++) {
+                const x = (Math.random() - 0.5) * 400;
+                const y = (Math.random() - 0.5) * 400;
+                const z = (Math.random() - 0.5) * 400;
+                starsVertices.push(x, y, z);
+            }
+            starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starsVertices, 3));
+            const starsMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: window.innerWidth < 600 ? 0.02 : 0.04,
+                transparent: true,
+                opacity: 0.8
+            });
+            const stars = new THREE.Points(starsGeometry, starsMaterial);
+            scene.add(stars);
+
+            camera.position.z = 5;
+
+            function animateParticles() {
+                requestAnimationFrame(animateParticles);
+                particlesMesh.rotation.x += 0.0005;
+                particlesMesh.rotation.y += 0.001;
+                stars.rotation.y += 0.0002;
+                renderer.render(scene, camera);
+            }
+            animateParticles();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // Globe Scene (with its own stars, scroll controlled, fully responsive)
+        function initGlobe() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('globe').appendChild(renderer.domElement);
+
+            // Globe
+            const globeGeometry = new THREE.SphereGeometry(2, 64, 64);
+            const globeMaterial = new THREE.MeshPhongMaterial({
+                color: 0x4a1e8c,
+                emissive: 0x2c0a3b,
+                specular: 0x9d6fd9,
+                shininess: 30,
+                wireframe: false,
+                transparent: true,
+                opacity: 0.9
+            });
+            const globe = new THREE.Mesh(globeGeometry, globeMaterial);
+            scene.add(globe);
+
+            // Glow
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: 0xa966ff,
+                transparent: true,
+                opacity: 0.3,
+                wireframe: true
+            });
+            const glowSphere = new THREE.Mesh(
+                new THREE.SphereGeometry(2.1, 32, 32),
+                glowMaterial
+            );
+            scene.add(glowSphere);
+
+            // Atmosphere
+            const atmosphereMaterial = new THREE.MeshPhongMaterial({
+                color: 0x8a2be2,
+                transparent: true,
+                opacity: 0.1,
+                side: THREE.BackSide
+            });
+            const atmosphere = new THREE.Mesh(
+                new THREE.SphereGeometry(2.2, 64, 64),
+                atmosphereMaterial
+            );
+            scene.add(atmosphere);
+
+            // Particles (between globe and stars)
+            const particlesCount = window.innerWidth < 600 ? 2000 : 5000;
+            const particlesGeometry = new THREE.BufferGeometry();
+            const posArray = new Float32Array(particlesCount * 3);
+            const colorArray = new Float32Array(particlesCount * 3);
+
+            for(let i = 0; i < particlesCount; i++) {
+                // Place particles in a shell around the globe, but inside the stars
+                const r = 2.5 + Math.random() * 30; // Between globe (2) and stars (200)
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                posArray[i*3] = r * Math.sin(phi) * Math.cos(theta);
+                posArray[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+                posArray[i*3+2] = r * Math.cos(phi);
+
+                // Bright purple-pink-cyan
+                colorArray[i*3] = 0.85 + Math.random()*0.15; // R
+                colorArray[i*3+1] = 0.5 + Math.random()*0.5;  // G
+                colorArray[i*3+2] = 0.9 + Math.random()*0.1;  // B
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: window.innerWidth < 600 ? 0.09 : 0.15,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.85
+            });
+
+            const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particlesMesh);
+
+            // Stars for globe scene
+            const starsGeometry = new THREE.BufferGeometry();
+            const starsMaterial = new THREE.PointsMaterial({
+                color: 0xffffff,
+                size: window.innerWidth < 600 ? 0.02 : 0.04,
+                transparent: true
+            });
+            const starsVertices = [];
+            for (let i = 0; i < 10000; i++) {
+                const x = (Math.random() - 0.5) * 200;
+                const y = (Math.random() - 0.5) * 200;
+                const z = (Math.random() - 0.5) * 200;
+                starsVertices.push(x, y, z);
+            }
+            starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starsVertices, 3));
+            const stars = new THREE.Points(starsGeometry, starsMaterial);
+            scene.add(stars);
+
+            camera.position.z = 5;
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+                stars.rotation.y += 0.0002;
+                renderer.render(scene, camera);
+            }
+            animateGlobe();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initBackground();
+            initGlobe();
+        });
+    </script>
+</body>
+</html>
